@@ -113,19 +113,85 @@ export function assignCovers(books, index) {
   return map;
 }
 
+export async function latestLibraryHighlight(api, libraryBooks, coverIndex = [], coverMap = new Map()) {
+  // Books API has no highlights list. Walk the classic v2 highlights feed (newest
+  // first) and keep the first highlight whose parent title matches a book already
+  // in the Readwise Books library. Category=books alone is not enough (manual
+  // imports and non-library files can also be "books"). Skip EPUB table-of-contents
+  // markers (.h1 / epub-toc-), which are not reading notes.
+  const titles = new Map();
+  for (const b of libraryBooks) {
+    if (!b || b.is_private || b.status === "deleted") continue;
+    for (const t of [normTitle(b.title), normTitle(b.product && b.product.title)]) {
+      if (t && !titles.has(t)) titles.set(t, b);
+    }
+  }
+  if (!titles.size || !api?.token) return null;
+
+  const fetchImpl = api.fetch || fetch;
+  const headers = { Authorization: `Token ${api.token}`, Accept: "application/json" };
+  const tocNote = /^\.h\d$/i;
+  const bookCache = new Map();
+  const getBook = async id => {
+    if (bookCache.has(id)) return bookCache.get(id);
+    const r = await fetchImpl(`https://readwise.io/api/v2/books/${id}/`, { headers });
+    const b = r.ok ? await r.json() : null;
+    bookCache.set(id, b);
+    return b;
+  };
+
+  let url = "https://readwise.io/api/v2/highlights/?page_size=50";
+  for (let i = 0; i < 10 && url; i++) {
+    const r = await fetchImpl(url, { headers });
+    if (!r.ok) throw new Error(`highlights -> HTTP ${r.status}`);
+    const j = await r.json();
+    for (const h of j.results || []) {
+      const text = (h.text || "").trim();
+      if (!text || !h.book_id) continue;
+      const note = (h.note || "").trim();
+      const hurl = h.url || "";
+      if (tocNote.test(note) || hurl.startsWith("epub-toc-")) continue;
+      const parent = await getBook(h.book_id);
+      const pt = normTitle(parent && parent.title);
+      const lib = pt && titles.get(pt);
+      if (!lib) continue;
+      const prod = lib.product || {};
+      let cover = coverMap.get(lib.id) || prod.cover_url || null;
+      if (!cover) {
+        const hit = coverIndex.find(d => d.title === normTitle(lib.title) || d.title === pt);
+        if (hit) cover = hit.image_url;
+      }
+      const userNote = note && !note.startsWith(".") ? note : null;
+      return {
+        text,
+        note: userNote,
+        highlighted_at: h.highlighted_at || h.created_at || null,
+        title: shortTitle(lib.title || prod.title || parent.title),
+        full_title: (lib.title || prod.title || parent.title || "").trim(),
+        author: cleanAuthor(lib.author || prod.author || parent.author),
+        cover,
+        url: prod.store_url || null,
+      };
+    }
+    url = j.next || null;
+  }
+  return null;
+}
+
 export async function buildPayload(api, { now = new Date(), tz = TZ } = {}) {
   const today = ymd(now, tz);
   const year = Number(today.slice(0, 4));
   const month = today.slice(0, 7);
   const since = new Date(now.getTime() - 400 * 864e5).toISOString();
 
-  const [reading, finished, sessions, days, summary, coverIndex] = await Promise.all([
+  const [reading, finished, sessions, days, summary, coverIndex, library] = await Promise.all([
     api("/books", { status: "currently_reading", is_private: false, limit: 200 }, 2),
     api("/books", { status: "finished", is_private: false, order: "-finished_reading_at", limit: 100 }, 1),
     api("/sessions", { started_after: since, limit: 1000 }, 3),
     api("/stats/sessions-by-day", { from: `${year}-01-01`, to: today }, 1),
     api("/stats/summary", { period: "year", year }, 1),
     loadCoverIndex(api).catch(() => []),
+    api("/books", { is_private: false, limit: 1000 }, 5).catch(() => ({ results: [] })),
   ]);
 
   const books = new Map();
@@ -152,6 +218,8 @@ export async function buildPayload(api, { now = new Date(), tz = TZ } = {}) {
   }
 
   const covers = assignCovers([...books.values()], coverIndex);
+  const libraryBooks = (library && library.results) || [];
+  const latest_note = await latestLibraryHighlight(api, libraryBooks, coverIndex, covers).catch(() => null);
   const card = b => {
     const a = agg.get(b.id) || {};
     const started = [b.started_reading_at, a.first].filter(Boolean).sort()[0] || null;
@@ -220,6 +288,7 @@ export async function buildPayload(api, { now = new Date(), tz = TZ } = {}) {
     month_total_seconds: daysOut.reduce((s, d) => s + d.seconds, 0),
     month_reading_days: daysOut.filter(d => d.seconds > 0).length,
     recent: recent.map(strip),
+    latest_note,
     year_stats: {
       books_started: summary.books_started || 0,
       books_finished: summary.books_finished || 0,

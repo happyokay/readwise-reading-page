@@ -85,6 +85,14 @@ html[data-theme="dark"] #rw-reading .rw-cover{box-shadow:0 0 0 1px rgba(197,165,
 #rw-reading .rw-stat b{display:block;font-size:1.55em;line-height:1.15;font-weight:700;color:var(--rw-accent);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 #rw-reading .rw-stat b small{font-size:.5em;font-weight:500;margin-left:.15em;color:var(--rw-muted)}
 #rw-reading .rw-stat span{display:block;margin-top:.3rem;font-size:.78em;color:var(--rw-muted)}
+/* latest note */
+#rw-reading .rw-note-card{display:flex;gap:1.2rem;align-items:flex-start}
+#rw-reading .rw-note-card .rw-body{min-width:0;flex:1}
+#rw-reading .rw-note-card blockquote{margin:0}
+#rw-reading .rw-note-card blockquote p + p{margin-top:.7em}
+#rw-reading .rw-cite{margin:.65rem 0 0;font-size:.85em;color:var(--rw-muted)}
+#rw-reading .rw-cite b{color:var(--text-color,inherit);font-weight:600}
+#rw-reading .rw-annote{margin:.45rem 0 0;font-size:.85em;color:var(--rw-muted);font-style:italic}
 #rw-reading .rw-foot{margin-top:2rem;font-size:.75em;color:var(--rw-muted);text-align:center}
 #rw-reading .rw-foot a{color:inherit}
 #rw-reading .rw-skel{height:9rem;border-radius:14px;background:var(--rw-soft);animation:rwp 1.4s ease-in-out infinite}
@@ -96,6 +104,7 @@ html[data-theme="dark"] #rw-reading .rw-cover{box-shadow:0 0 0 1px rgba(197,165,
  #rw-reading .rw-stats{grid-template-columns:repeat(2,1fr)}
  #rw-reading .rw-side{width:5.6rem}
  #rw-reading .rw-cal{gap:5px}
+ #rw-reading .rw-note-card{flex-direction:column;align-items:flex-start;gap:.9rem}
 }`;
   if (!document.getElementById("rw-style")) {
     const st = document.createElement("style"); st.id = "rw-style"; st.textContent = CSS; document.head.appendChild(st);
@@ -187,6 +196,16 @@ ${p != null ? `<div class="rw-prog">${bar(b.progress)}<strong>${p}%</strong></di
     return `<section class="rw-sec">${head("最近五本", "在读和刚读完")}<ul class="rw-list">${li}</ul></section>`;
   }
 
+function secNote(d) {
+    const n = d.latest_note;
+    if (!n || !n.text) return `<section class="rw-sec">${head("最近的笔记")}<div class="rw-empty">还没有来自书里的高亮。</div></section>`;
+    const paras = n.text.split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => `<p>${esc(s)}</p>`).join("");
+    const cite = n.author ? `出自《${esc(n.title)}》 · ${esc(n.author)}` : `出自《${esc(n.title)}》`;
+    const annote = n.note ? `<p class="rw-annote">${esc(n.note)}</p>` : "";
+    return `<section class="rw-sec">${head("最近的笔记")}
+<div class="rw-note-card">${cover(n)}<div class="rw-body"><blockquote>${paras}</blockquote><p class="rw-cite">${cite}</p>${annote}</div></div></section>`;
+  }
+
   function secYear(d) {
     const y = d.year_stats || {};
     const mins = Math.round((y.total_seconds || 0) / 60);
@@ -202,7 +221,7 @@ ${stat(`${y.books_finished || 0}<small>本</small>`, "读完")}${stat(time, "总
     d.today_live = dayKey(new Date().toISOString());
     if (d.today_live.slice(0, 7) !== d.month) d.today_live = d.today; // data from an earlier month: keep its own calendar
     const upd = d.generated_at ? `${md(d.generated_at)} ${hm(d.generated_at)}` : "";
-    root.innerHTML = secNow(d) + secHeat(d) + secRecent(d) + secYear(d) +
+    root.innerHTML = secNow(d) + secHeat(d) + secRecent(d) + secYear(d) + secNote(d) +
       `<p class="rw-foot">数据来自 <a href="https://readwise.io/books" target="_blank" rel="noopener">Readwise Books</a>，每天自动更新${upd ? ` · 更新于 ${upd}` : ""}</p>`;
     const tip = root.querySelector(".rw-tip");
     root.querySelectorAll("button.rw-d").forEach(btn => {

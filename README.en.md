@@ -14,6 +14,7 @@ A daily-updated "Now reading" page for [Bear Blog](https://bearblog.dev) (or any
 2. **本月热度图 / Monthly heatmap** – one square per day, GitHub-style, shaded by minutes read; hover or tap shows minutes and books. Summary: "read X days this month, X h X min".
 3. **最近五本 / Recent five** – currently reading and recently finished books, newest activity first, with progress or finish date.
 4. **年度小结 / Year in review** – books finished, total time, reading days, longest streak.
+5. **最近的笔记 / Latest note** – the single most recent highlight from a book already in your Readwise Books library (not from the rest of your Readwise account, so newsletter or blog highlights are left out), shown with the cover in the site's blockquote style.
 
 Follows light/dark mode, works on mobile, and has sensible empty states when data is sparse.
 
@@ -22,6 +23,7 @@ Follows light/dark mode, works on mobile, and has sensible empty states when dat
 - **Why a Cloudflare Worker + KV + daily cron instead of rewriting the Bear page?** The Bear page is edited once and only contains a `<div>` and a `<script>`. A Worker pulls Readwise every morning, condenses everything into one JSON document in KV, and the page renders it in the browser. No daily edits in the Bear dashboard, and no RSS noise.
 - **The token stays server-side.** Your Readwise personal access token is a Worker secret. Browsers only receive the condensed public data (titles, progress, daily minutes).
 - **Why the public feed token isn't enough.** The Readwise Books public feed only exposes titles, shelves, dates and yearly totals. It has no progress, no sessions and no per-day stats, so there would be no progress bar, no "last read" and no heatmap. The Worker therefore uses the full API with a personal access token.
+- **Latest note is library-only.** The Readwise Books API has no highlights list. The Worker walks the classic highlights API (`/api/v2/highlights/`) newest first and keeps the first highlight whose parent title exactly matches a book in your Readwise Books library. EPUB table-of-contents markers (`.h1`, `epub-toc-`) are skipped. `category=books` alone is not used, so manual imports and other sources cannot sneak in.
 - **Covers.** Self-uploaded EPUBs usually have `product: null` in the Books API, so there is no `cover_url`. The same file is also a Readwise Reader document, and Reader extracts the EPUB's embedded cover into the document's `image_url` (a public, CORS-enabled image URL). Each day the Worker lists your Reader EPUB and PDF documents and matches them to books by exact title, then falls back to the catalog `product.cover_url`, then to "same author + uploaded within 20 minutes". Only if all fail does the page draw a placeholder cover. New books pick up covers automatically.
 - **Time zones.** "Today", the current month and streaks use the configured zone (default `Asia/Shanghai`); Readwise's per-day stats use each session's local date. Displayed times use the same zone.
 
