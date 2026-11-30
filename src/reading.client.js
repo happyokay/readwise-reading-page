@@ -92,7 +92,6 @@ html[data-theme="dark"] #rw-reading .rw-cover{box-shadow:0 0 0 1px rgba(197,165,
 #rw-reading .rw-note-card blockquote p + p{margin-top:.7em}
 #rw-reading .rw-cite{margin:.65rem 0 0;font-size:.85em;color:var(--rw-muted)}
 #rw-reading .rw-cite b{color:var(--text-color,inherit);font-weight:600}
-#rw-reading .rw-annote{margin:.45rem 0 0;font-size:.85em;color:var(--rw-muted);font-style:italic}
 #rw-reading .rw-foot{margin-top:2rem;font-size:.75em;color:var(--rw-muted);text-align:center}
 #rw-reading .rw-foot a{color:inherit}
 #rw-reading .rw-skel{height:9rem;border-radius:14px;background:var(--rw-soft);animation:rwp 1.4s ease-in-out infinite}
@@ -201,9 +200,8 @@ function secNote(d) {
     if (!n || !n.text) return `<section class="rw-sec">${head("最近的笔记")}<div class="rw-empty">还没有来自书里的高亮。</div></section>`;
     const paras = n.text.split(/\n+/).map(s => s.trim()).filter(Boolean).map(s => `<p>${esc(s)}</p>`).join("");
     const cite = n.author ? `出自《${esc(n.title)}》 · ${esc(n.author)}` : `出自《${esc(n.title)}》`;
-    const annote = n.note ? `<p class="rw-annote">${esc(n.note)}</p>` : "";
     return `<section class="rw-sec">${head("最近的笔记")}
-<div class="rw-note-card">${cover(n)}<div class="rw-body"><blockquote>${paras}</blockquote><p class="rw-cite">${cite}</p>${annote}</div></div></section>`;
+<div class="rw-note-card">${cover(n)}<div class="rw-body"><blockquote>${paras}</blockquote><p class="rw-cite">${cite}</p></div></div></section>`;
   }
 
   function secYear(d) {

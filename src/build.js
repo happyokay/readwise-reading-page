@@ -161,10 +161,8 @@ export async function latestLibraryHighlight(api, libraryBooks, coverIndex = [],
         const hit = coverIndex.find(d => d.title === normTitle(lib.title) || d.title === pt);
         if (hit) cover = hit.image_url;
       }
-      const userNote = note && !note.startsWith(".") ? note : null;
       return {
         text,
-        note: userNote,
         highlighted_at: h.highlighted_at || h.created_at || null,
         title: shortTitle(lib.title || prod.title || parent.title),
         full_title: (lib.title || prod.title || parent.title || "").trim(),
