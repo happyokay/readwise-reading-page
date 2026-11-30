@@ -1,0 +1,3 @@
+Bear Blog → Settings → Header / Nav. Append:
+
+[在读](/reading/)

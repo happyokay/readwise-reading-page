@@ -1,0 +1,17 @@
+{
+  "name": "readwise-reading-page",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A daily-updated reading page (currently reading, monthly heatmap, recent books, yearly stats) for Bear Blog or any site, powered by Readwise Books and a Cloudflare Worker.",
+  "type": "module",
+  "license": "MIT",
+  "author": "happy xiao",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "node --check src/worker.js && node --check src/build.js && node --check src/reading.client.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

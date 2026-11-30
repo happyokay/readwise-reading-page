@@ -1,0 +1,3 @@
+# Copy to .dev.vars for `npx wrangler dev`. Never commit .dev.vars.
+READWISE_TOKEN=your_readwise_personal_access_token
+REFRESH_KEY=any_random_string

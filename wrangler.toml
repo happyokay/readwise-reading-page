@@ -1,0 +1,31 @@
+# Cloudflare Worker config. Copy as-is, then replace <YOUR_KV_NAMESPACE_ID>.
+name = "readwise-reading"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# Daily refresh. Cron is in UTC: 21:00 UTC = 05:00 Asia/Shanghai.
+[triggers]
+crons = ["0 21 * * *"]
+
+# Create with: npx wrangler kv namespace create READING
+[[kv_namespaces]]
+binding = "READING"
+id = "<YOUR_KV_NAMESPACE_ID>"
+
+[vars]
+# Who may fetch reading.json from a browser. Comma-separated; "*" allows everyone.
+# Example (the author's blog): "https://pens.me,https://*.bearblog.dev"
+ALLOWED_ORIGINS = "https://your-blog.example,https://*.bearblog.dev,http://localhost:8787"
+# IANA time zone for "today", the month heatmap and streaks.
+TIMEZONE = "Asia/Shanghai"
+
+# The browser renderer is served at /reading.js; import it as text.
+[[rules]]
+type = "Text"
+globs = ["**/reading.client.js"]
+fallthrough = false
+
+# Secrets (never commit them):
+#   npx wrangler secret put READWISE_TOKEN   # https://readwise.io/access_token
+#   npx wrangler secret put REFRESH_KEY      # any random string, e.g. `openssl rand -hex 24`

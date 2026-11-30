@@ -1,0 +1,10 @@
+/* Optional: put in your site CSS to change the page colors.
+   By default the page follows your theme's --link-color, --line-color,
+   --soft-fill, --muted-color, --text-color and --background-color. */
+#rw-reading {
+  --rw-brand: #59256a;    /* main accent: progress bar, heatmap, numbers */
+  --rw-brand-2: #c5a56e;  /* second accent: gradient end, "finished" pill, today ring */
+}
+html[data-theme="dark"] #rw-reading {
+  --rw-brand: #c5a56e;
+}
