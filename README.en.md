@@ -11,10 +11,10 @@ A daily-updated "Now reading" page for [Bear Blog](https://bearblog.dev) (or any
 ## What it shows
 
 1. **正在读 / Currently reading** – the book you read most recently: cover, title, author, progress bar, start date, last read time, plus the other books you're reading.
-2. **本月热度图 / Monthly heatmap** – one square per day, GitHub-style, shaded by minutes read; hover or tap shows minutes and books. Summary: "read X days this month, X h X min".
-3. **最近五本 / Recent five** – currently reading and recently finished books, newest activity first, with progress or finish date.
-4. **年度小结 / Year in review** – books finished, total time, reading days, longest streak.
-5. **最近的笔记 / Latest note** – the single most recent highlight from a book already in your Readwise Books library (not from the rest of your Readwise account, so newsletter or blog highlights are left out), shown with the cover in the site's blockquote style.
+2. **最近的笔记 / Latest note** – the single most recent highlight from a book already in your Readwise Books library (not from the rest of your Readwise account, so newsletter or blog highlights are left out), shown with the cover in the site's blockquote style.
+3. **本月热度图 / Monthly heatmap** – one square per day, GitHub-style, shaded by minutes read; hover or tap shows minutes and books. Summary: "read X days this month, X h X min".
+4. **最近五本 / Recent five** – currently reading and recently finished books, newest activity first, with progress or finish date.
+5. **年度小结 / Year in review** – books finished, total time, reading days, longest streak.
 
 Follows light/dark mode, works on mobile, and has sensible empty states when data is sparse.
 

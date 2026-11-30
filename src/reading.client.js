@@ -221,7 +221,7 @@ ${stat(`${y.books_finished || 0}<small>本</small>`, "读完")}${stat(time, "总
     d.today_live = dayKey(new Date().toISOString());
     if (d.today_live.slice(0, 7) !== d.month) d.today_live = d.today; // data from an earlier month: keep its own calendar
     const upd = d.generated_at ? `${md(d.generated_at)} ${hm(d.generated_at)}` : "";
-    root.innerHTML = secNow(d) + secHeat(d) + secRecent(d) + secYear(d) + secNote(d) +
+    root.innerHTML = secNow(d) + secNote(d) + secHeat(d) + secRecent(d) + secYear(d) +
       `<p class="rw-foot">数据来自 <a href="https://readwise.io/books" target="_blank" rel="noopener">Readwise Books</a>，每天自动更新${upd ? ` · 更新于 ${upd}` : ""}</p>`;
     const tip = root.querySelector(".rw-tip");
     root.querySelectorAll("button.rw-d").forEach(btn => {
