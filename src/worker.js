@@ -1,4 +1,4 @@
-// Cloudflare Worker: pulls Readwise Books data once a day (Cron Trigger), stores the
+// Cloudflare Worker: pulls Readwise Books data once an hour (Cron Trigger), stores the
 // page payload in KV, and serves it plus the browser renderer.
 //
 // Bindings (see wrangler.toml):

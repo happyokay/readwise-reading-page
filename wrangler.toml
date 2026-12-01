@@ -4,9 +4,9 @@ main = "src/worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
-# Daily refresh. Cron is in UTC: 21:00 UTC = 05:00 Asia/Shanghai.
+# Hourly refresh, on the hour, UTC (same as Asia/Shanghai's :00).
 [triggers]
-crons = ["0 21 * * *"]
+crons = ["0 * * * *"]
 
 # Create with: npx wrangler kv namespace create READING
 [[kv_namespaces]]

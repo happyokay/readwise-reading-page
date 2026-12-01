@@ -2,7 +2,7 @@
 
 [English](README.en.md) · 中文
 
-把 [Readwise Books](https://readwise.io/books) 里的阅读数据做成一个每天自动更新的「在读」页面，放进 [Bear Blog](https://bearblog.dev)（或任何网站）。
+把 [Readwise Books](https://readwise.io/books) 里的阅读数据做成一个每小时自动更新的「在读」页面，放进 [Bear Blog](https://bearblog.dev)（或任何网站）。
 
 **在线示例：<https://pens.me/reading/>**
 
@@ -20,11 +20,11 @@
 
 ## 设计思路
 
-- **为什么用 Cloudflare Worker + KV + 每日定时任务，而不是每天改 Bear 页面？** Bear 页面只需要编辑一次，里面只放一个 `<div>` 和一行 `<script>`。数据由 Worker 每天定时从 Readwise 拉取，整理成一个 JSON 存进 KV，页面打开时再读这个 JSON 画出来。不用每天登录后台改文章，也不会因为改文章触发 RSS。
+- **为什么用 Cloudflare Worker + KV + 每小时定时任务，而不是每天改 Bear 页面？** Bear 页面只需要编辑一次，里面只放一个 `<div>` 和一行 `<script>`。数据由 Worker 每小时定时从 Readwise 拉取，整理成一个 JSON 存进 KV，页面打开时再读这个 JSON 画出来。不用每天登录后台改文章，也不会因为改文章触发 RSS。
 - **令牌只放在服务端。** Readwise 个人访问令牌作为 Worker 的 secret 保存，浏览器只拿到整理好的公开数据（书名、进度、每日时长），看不到令牌。
 - **为什么公开 feed 令牌（public token）不够？** Readwise Books 的公开 feed 只提供书名、书架、日期和年度总数，没有阅读进度、阅读记录，也没有按天的统计，做不出进度条、「最近一次阅读」和热度图。所以要用个人访问令牌在服务端调用完整 API。
 - **最近的笔记只来自书库。** Readwise Books API 目前没有高亮列表接口。Worker 会按时间从新到旧读取经典高亮接口（`/api/v2/highlights/`），只保留父书书名能在 Readwise Books 书库里精确匹配上的那一条；目录标记（`.h1`、`epub-toc-`）会跳过。不会只用 `category=books`，以免混入手动导入或其他来源。
-- **封面从哪来？** 自己上传的 EPUB 在 Books API 里通常 `product` 为 `null`，没有 `cover_url`。但同一个文件也会成为 Readwise Reader 里的一篇文档，Reader 会把 EPUB 内嵌的封面提取出来，放在文档的 `image_url`（公开可访问的图片地址，允许跨域）。Worker 每天会列出 Reader 里的 EPUB 和 PDF 文档，按书名精确匹配；匹配不到时用书库的 `product.cover_url`；再不行就按「作者相同 + 上传时间相差 20 分钟内」兜底；全都没有才显示紫金色占位封面。以后新读的书也会自动带上封面。
+- **封面从哪来？** 自己上传的 EPUB 在 Books API 里通常 `product` 为 `null`，没有 `cover_url`。但同一个文件也会成为 Readwise Reader 里的一篇文档，Reader 会把 EPUB 内嵌的封面提取出来，放在文档的 `image_url`（公开可访问的图片地址，允许跨域）。Worker 每次刷新时会列出 Reader 里的 EPUB 和 PDF 文档，按书名精确匹配；匹配不到时用书库的 `product.cover_url`；再不行就按「作者相同 + 上传时间相差 20 分钟内」兜底；全都没有才显示紫金色占位封面。以后新读的书也会自动带上封面。
 - **时区。** 「今天」「本月」和连续天数都按配置的时区（默认 `Asia/Shanghai`）计算；Readwise 的按天统计本身按记录设备的本地日期计。页面上显示的时间也用同一时区。
 
 ## 数据流
@@ -35,7 +35,7 @@ flowchart LR
     A[Books API<br/>books · sessions · stats]
     B[Reader API<br/>EPUB/PDF image_url]
   end
-  C[Cloudflare Worker<br/>每日 Cron]
+  C[Cloudflare Worker<br/>每小时 Cron]
   D[(KV<br/>reading.json)]
   E[Bear 页面<br/>div + reading.js]
   A -- 个人访问令牌 --> C
@@ -69,7 +69,7 @@ npx wrangler secret put REFRESH_KEY      # 随便一串随机字符，如 openss
 # 5. 部署
 npx wrangler deploy
 
-# 6. 立即拉一次数据（之后每天自动更新）；REFRESH_KEY 是第 4 步设的值
+# 6. 立即拉一次数据（之后每小时自动更新）；REFRESH_KEY 是第 4 步设的值
 export REFRESH_KEY=...
 curl -X POST -H "X-Refresh-Key: $REFRESH_KEY" https://readwise-reading.<你的子域>.workers.dev/refresh
 ```
@@ -99,7 +99,7 @@ curl -X POST -H "X-Refresh-Key: $REFRESH_KEY" https://readwise-reading.<你的�
 
 - **允许的域名**：`wrangler.toml` 的 `ALLOWED_ORIGINS`，逗号分隔，支持 `https://*.bearblog.dev` 这种通配，`*` 表示全部允许。
 - **时区**：`TIMEZONE`，任意 IANA 时区名。
-- **更新时间**：`[triggers] crons`，用 UTC 写。默认 `0 21 * * *` 即北京时间每天 05:00。
+- **更新时间**：`[triggers] crons`，用 UTC 写。默认 `0 * * * *`，每个整点刷新一次。
 - **颜色**：页面默认跟随站点主题的 `--link-color`、`--line-color`、`--soft-fill`、`--muted-color` 等变量；也可以用 `--rw-brand` 和 `--rw-brand-2` 单独指定，见 [`examples/colors.css`](examples/colors.css)。默认紫 `#59256a`、金 `#c5a56e`。
 - **数据地址**：`<div id="rw-reading" data-src="...">`；不写时自动使用 `reading.js` 同目录下的 `reading.json`。
 
@@ -109,7 +109,7 @@ curl -X POST -H "X-Refresh-Key: $REFRESH_KEY" https://readwise-reading.<你的�
 - 热度图和年度时长来自 Readwise 自己的每日统计，太短或没有进度的阅读记录可能不计入；「最近一次阅读」则来自全部阅读记录，所以偶尔会出现「最近读过但当天格子没上色」。
 - 私密（private）书籍不会出现在页面上。
 - 封面兜底匹配（同作者 + 上传时间接近）可能偶尔配错版本；书名在 Reader 里被改过时更容易发生。
-- 当天晚于定时任务之后的阅读，第二天早上才会显示；每月 1 号定时任务运行前，页面仍显示上个月。
+- 阅读记录通常在一个小时内出现在页面上；每月 1 号整点刷新前，页面仍显示上个月。
 - 界面文字目前是中文。
 
 ## 许可

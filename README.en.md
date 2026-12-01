@@ -2,7 +2,7 @@
 
 English · [中文](README.md)
 
-A daily-updated "Now reading" page for [Bear Blog](https://bearblog.dev) (or any website), built from your [Readwise Books](https://readwise.io/books) data and a Cloudflare Worker.
+An hourly-updated "Now reading" page for [Bear Blog](https://bearblog.dev) (or any website), built from your [Readwise Books](https://readwise.io/books) data and a Cloudflare Worker.
 
 **Live example: <https://pens.me/reading/>**
 
@@ -20,7 +20,7 @@ Follows light/dark mode, works on mobile, and has sensible empty states when dat
 
 ## Design approach
 
-- **Why a Cloudflare Worker + KV + daily cron instead of rewriting the Bear page?** The Bear page is edited once and only contains a `<div>` and a `<script>`. A Worker pulls Readwise every morning, condenses everything into one JSON document in KV, and the page renders it in the browser. No daily edits in the Bear dashboard, and no RSS noise.
+- **Why a Cloudflare Worker + KV + hourly cron instead of rewriting the Bear page?** The Bear page is edited once and only contains a `<div>` and a `<script>`. A Worker pulls Readwise every hour, condenses everything into one JSON document in KV, and the page renders it in the browser. No daily edits in the Bear dashboard, and no RSS noise.
 - **The token stays server-side.** Your Readwise personal access token is a Worker secret. Browsers only receive the condensed public data (titles, progress, daily minutes).
 - **Why the public feed token isn't enough.** The Readwise Books public feed only exposes titles, shelves, dates and yearly totals. It has no progress, no sessions and no per-day stats, so there would be no progress bar, no "last read" and no heatmap. The Worker therefore uses the full API with a personal access token.
 - **Latest note is library-only.** The Readwise Books API has no highlights list. The Worker walks the classic highlights API (`/api/v2/highlights/`) newest first and keeps the first highlight whose parent title exactly matches a book in your Readwise Books library. EPUB table-of-contents markers (`.h1`, `epub-toc-`) are skipped. `category=books` alone is not used, so manual imports and other sources cannot sneak in.
@@ -35,7 +35,7 @@ flowchart LR
     A[Books API<br/>books · sessions · stats]
     B[Reader API<br/>EPUB/PDF image_url]
   end
-  C[Cloudflare Worker<br/>daily cron]
+  C[Cloudflare Worker<br/>hourly cron]
   D[(KV<br/>reading.json)]
   E[Bear page<br/>div + reading.js]
   A -- personal token --> C
@@ -69,7 +69,7 @@ npx wrangler secret put REFRESH_KEY      # any random string, e.g. openssl rand 
 # 5. Deploy
 npx wrangler deploy
 
-# 6. Pull data now (afterwards it refreshes daily); REFRESH_KEY is the value from step 4
+# 6. Pull data now (afterwards it refreshes hourly); REFRESH_KEY is the value from step 4
 export REFRESH_KEY=...
 curl -X POST -H "X-Refresh-Key: $REFRESH_KEY" https://readwise-reading.<your-subdomain>.workers.dev/refresh
 ```
@@ -99,7 +99,7 @@ Any other site works the same way: one `<div id="rw-reading">` plus `<script src
 
 - **Allowed origins**: `ALLOWED_ORIGINS` in `wrangler.toml`, comma-separated, supports wildcards like `https://*.bearblog.dev`; `*` allows all.
 - **Time zone**: `TIMEZONE`, any IANA zone name.
-- **Schedule**: `[triggers] crons`, in UTC. Default `0 21 * * *` = 05:00 in Asia/Shanghai.
+- **Schedule**: `[triggers] crons`, in UTC. Default `0 * * * *` (every hour, on the hour).
 - **Colors**: by default the page follows your theme's `--link-color`, `--line-color`, `--soft-fill`, `--muted-color` etc. Override with `--rw-brand` / `--rw-brand-2` – see [`examples/colors.css`](examples/colors.css). Defaults: purple `#59256a`, gold `#c5a56e`.
 - **Data URL**: `<div id="rw-reading" data-src="...">`; if omitted, `reading.json` next to `reading.js` is used.
 
@@ -109,7 +109,7 @@ Any other site works the same way: one `<div id="rw-reading">` plus `<script src
 - Heatmap and yearly minutes come from Readwise's own daily stats, which skip very short sessions or ones without progress. "Last read" uses all sessions, so a book can look recently read on a day with no colour.
 - Private books are never shown.
 - The fallback cover match (same author + close upload time) can occasionally pick the wrong edition, especially if you renamed the book in Reader.
-- Reading done after the daily run appears the next morning; on the 1st of a month the page shows the previous month until the run.
+- New reading usually appears within about an hour; on the 1st of a month the page shows the previous month until the first hourly run.
 - UI text is currently Chinese.
 
 ## License
